@@ -656,6 +656,13 @@ html[data-theme="dark"] .demo-tab[aria-selected="true"]{color:#0b1220}
 @media(max-width:920px){.skill-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.skill-grid{grid-template-columns:1fr}}
 
+/* Learning now */
+.learning{padding:56px 0 8px}
+.learning-note{max-width:720px;margin:0 auto}
+.learning-note h2{font-size:1.45rem;font-weight:700;margin-bottom:12px}
+.learning-note p{color:var(--muted);font-size:1.02rem}
+.learning-note .when{font-family:"JetBrains Mono",monospace;font-size:.78rem;color:var(--faint);margin-top:14px}
+
 /* Contact */
 .contact{text-align:center}
 .contact h2{font-size:clamp(2.1rem,5.4vw,3.4rem);font-weight:800}
@@ -766,6 +773,17 @@ footer{border-top:1px solid var(--line);color:var(--faint);padding:26px 0 calc(2
       <article class="skill-card"><h3>Identity, APIs, observability</h3><p>Entra ID SSO, SCIM, and RBAC; API rate limiting, quotas, and key management; Dynatrace across ingestion and serving.</p><div class="stack"><span>Entra ID</span><span>SSO / SCIM / RBAC</span><span>API management</span><span>Dynatrace</span><span>Langfuse</span></div></article>
       <article class="skill-card"><h3>Languages and security</h3><p>Python and Java services, event-driven systems, and security automation across scanner families.</p><div class="stack"><span>Python</span><span>Java</span><span>REST APIs</span><span>Event-driven</span><span>Snyk</span><span>SAST / DAST</span><span>CVE / CWE</span></div></article>
       <article class="skill-card"><h3>Leadership</h3><p>Team leadership, mentoring, hiring, adoption labs, and vendor management.</p><div class="stack"><span>Team of 3</span><span>Co-op mentoring</span><span>Interviewing</span><span>AI adoption</span><span>Vendor management</span></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- LEARNING NOW -->
+<section class="learning" id="learning" aria-labelledby="learning-title">
+  <div class="wrap">
+    <div class="learning-note">
+      <h2 id="learning-title">What I'm learning now</h2>
+      <p>Right now I'm studying for the Claude Certified Developer - Professional exam - sitting it in March 2027, if the practice mocks cooperate. I've also been red-teaming my own MCP server (indirect prompt injection is sneakier than it looks) and digging into agent evaluation, because "it worked in the demo" is not a metric. Outside work: public speaking practice. Still a bit awkward, getting less so.</p>
+      <p class="when">- Sagar, December 2026</p>
     </div>
   </div>
 </section>
