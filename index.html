@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8" />
 <meta name="robots" content="noindex, nofollow" />
+<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="Sagar Patel - Senior Platform and AI Engineer at RBC Clear, Toronto, targeting Staff AI and Staff Platform roles. Context Platform, agentic AI, and platform engineering at bank scale." />
@@ -80,7 +80,9 @@ html[data-theme="dark"] .logo-mark{color:#0b1220}
 }
 
 /* Hero */
-.hero{padding:128px 0 0;border-bottom:1px solid var(--line);background:var(--bg)}
+.hero{padding:128px 0 0;border-bottom:1px solid var(--line);background:var(--bg);position:relative;overflow:hidden}
+.hero-graph{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-in,.hero-stats{position:relative;z-index:1}
 .hero-in{display:grid;grid-template-columns:1.25fr .75fr;gap:52px;align-items:center}
 .badge{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:999px;
   padding:7px 15px;font-size:.86rem;font-weight:600;color:var(--muted);background:var(--panel)}
@@ -274,6 +276,7 @@ html[data-theme="dark"] .demo-tab[aria-selected="true"]{color:#0b1220}
 </nav>
 
 <header class="hero" id="top">
+  <canvas class="hero-graph" id="heroGraph" aria-hidden="true"></canvas>
   <div class="wrap hero-in">
     <div>
       <span class="badge"><span class="dot"></span>Toronto, Canada</span>
@@ -1204,6 +1207,147 @@ footer{border-top:1px solid var(--line);color:var(--faint);padding:26px 0 calc(2
     });
     suggestBox.appendChild(b);
   });
+
+  /* Hero knowledge-graph background: slow drifting nodes and edges,
+     low opacity, pauses off-screen, static under reduced motion. */
+  (function(){
+    var canvas = document.getElementById("heroGraph");
+    if(!canvas || !canvas.getContext) return;
+    var hero = canvas.parentElement;
+    var ctx = canvas.getContext("2d");
+    var nodes = [], W = 0, H = 0, raf = null, running = false, last = 0;
+    var mouse = { x: -9999, y: -9999 };
+    var LINK = 132, MOUSE_LINK = 150;
+    var accent = [14,116,144], faint = [102,112,133], dark = false;
+
+    function hexRgb(hex){
+      hex = hex.trim().replace("#","");
+      if(hex.length === 3) hex = hex.split("").map(function(c){ return c + c; }).join("");
+      var n = parseInt(hex, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function readColors(){
+      var cs = getComputedStyle(document.documentElement);
+      accent = hexRgb(cs.getPropertyValue("--accent"));
+      faint = hexRgb(cs.getPropertyValue("--faint"));
+      dark = document.documentElement.getAttribute("data-theme") === "dark";
+    }
+    function rgba(c, a){ return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+
+    function seed(){
+      var count = Math.max(26, Math.min(68, Math.round(W * H / 24000)));
+      nodes = [];
+      for(var i = 0; i < count; i++){
+        var ang = Math.random() * Math.PI * 2;
+        var speed = 0.05 + Math.random() * 0.09; /* px per frame at 60fps: a slow drift */
+        nodes.push({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+          r: Math.random() < 0.14 ? 2.6 : 1.4 + Math.random() * 0.9,
+          hub: Math.random() < 0.14
+        });
+      }
+    }
+    function resize(){
+      var rect = hero.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = rect.width; H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
+      if(reduced) draw();
+    }
+    function draw(){
+      ctx.clearRect(0, 0, W, H);
+      var edgeA = dark ? 0.13 : 0.16;
+      var i, j, a, b, dx, dy, d;
+      ctx.lineWidth = 1;
+      for(i = 0; i < nodes.length; i++){
+        a = nodes[i];
+        for(j = i + 1; j < nodes.length; j++){
+          b = nodes[j]; dx = a.x - b.x; dy = a.y - b.y;
+          if(Math.abs(dx) > LINK || Math.abs(dy) > LINK) continue;
+          d = Math.sqrt(dx * dx + dy * dy);
+          if(d < LINK){
+            ctx.strokeStyle = rgba(faint, edgeA * (1 - d / LINK));
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        if(mouse.x > -1000){
+          dx = a.x - mouse.x; dy = a.y - mouse.y;
+          d = Math.sqrt(dx * dx + dy * dy);
+          if(d < MOUSE_LINK){
+            ctx.strokeStyle = rgba(accent, (dark ? 0.22 : 0.26) * (1 - d / MOUSE_LINK));
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+        }
+      }
+      for(i = 0; i < nodes.length; i++){
+        a = nodes[i];
+        ctx.fillStyle = a.hub ? rgba(accent, dark ? 0.5 : 0.45) : rgba(faint, dark ? 0.4 : 0.38);
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    function step(now){
+      if(!running) return;
+      var dt = Math.min((now - last) / 16.7, 3) || 1;
+      last = now;
+      for(var i = 0; i < nodes.length; i++){
+        var n = nodes[i];
+        n.x += n.vx * dt; n.y += n.vy * dt;
+        if(n.x < -8) n.x = W + 8; else if(n.x > W + 8) n.x = -8;
+        if(n.y < -8) n.y = H + 8; else if(n.y > H + 8) n.y = -8;
+        if(mouse.x > -1000){
+          var dx = n.x - mouse.x, dy = n.y - mouse.y;
+          var d2 = dx * dx + dy * dy;
+          if(d2 < 8100 && d2 > 1){ /* gentle nudge away within 90px */
+            var d = Math.sqrt(d2), push = 0.22 * (1 - d / 90) * dt;
+            n.x += (dx / d) * push; n.y += (dy / d) * push;
+          }
+        }
+      }
+      draw();
+      raf = requestAnimationFrame(step);
+    }
+    function start(){
+      if(running || reduced) return;
+      running = true; last = performance.now();
+      raf = requestAnimationFrame(step);
+    }
+    function stop(){
+      running = false;
+      if(raf) cancelAnimationFrame(raf);
+      raf = null;
+    }
+
+    readColors();
+    resize();
+    new MutationObserver(function(){
+      readColors();
+      if(reduced) draw();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    var resizeTimer = null;
+    window.addEventListener("resize", function(){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 160);
+    });
+
+    if(!reduced){
+      if(window.matchMedia("(pointer: fine)").matches){
+        hero.addEventListener("pointermove", function(e){
+          var rect = hero.getBoundingClientRect();
+          mouse.x = e.clientX - rect.left;
+          mouse.y = e.clientY - rect.top;
+        });
+        hero.addEventListener("pointerleave", function(){ mouse.x = -9999; mouse.y = -9999; });
+      }
+      new IntersectionObserver(function(entries){
+        if(entries[0].isIntersecting) start(); else stop();
+      }, { threshold: 0.02 }).observe(hero);
+    }
+  })();
 })();
 </script>
 </body>
